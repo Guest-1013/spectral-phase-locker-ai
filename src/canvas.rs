@@ -1,0 +1,328 @@
+use crate::curve::CurvePoint;
+use crate::params::Message;
+use nice_plug_iced::iced;
+use nice_plug_iced::iced::{
+    widget::canvas::{Path, Frame, Stroke, Text, Event, Program, Geometry},
+    widget::Action as CanvasAction,
+    mouse,
+    {Color, Point, Rectangle},
+};
+
+// ---------------------------------------------------------------------------
+// Canvas curve editor
+// ---------------------------------------------------------------------------
+
+pub(crate) struct CurveCanvas {
+    pub(crate) points: Vec<CurvePoint>,
+    pub(crate) y_min: f32,
+    pub(crate) y_max: f32,
+    pub(crate) label: &'static str,
+    pub(crate) on_changed: fn(Vec<CurvePoint>) -> Message,
+}
+
+#[derive(Default)]
+pub(crate) struct CurveInteraction {
+    pub(crate) dragging: Option<usize>,
+}
+
+impl Program<Message> for CurveCanvas {
+    type State = CurveInteraction;
+
+    fn update(
+        &self,
+        state: &mut Self::State,
+        event: &Event,
+        bounds: Rectangle,
+        cursor: mouse::Cursor,
+    ) -> Option<CanvasAction<Message>> {
+        let margin: f32 = 40.0;
+        let inner_w = (bounds.width - 2.0 * margin).max(0.0);
+        let inner_h = (bounds.height - 2.0 * margin).max(0.0);
+
+        // Helper: map normalized data y → pixel y within margin
+        let data_to_py = |data_y: f32| -> f32 {
+            let t = (data_y - self.y_min) / (self.y_max - self.y_min);
+            margin + (1.0 - t) * inner_h
+        };
+
+        match event {
+            // Left release: finish drag — must handle even when cursor is outside bounds
+            Event::Mouse(mouse::Event::ButtonReleased(
+                mouse::Button::Left,
+            )) => {
+                if state.dragging.is_some() {
+                    state.dragging = None;
+                    return Some(
+                        CanvasAction::publish(
+                            (self.on_changed)(self.points.clone()),
+                        )
+                        .and_capture(),
+                    );
+                }
+                None
+            }
+
+            // Left click: hit-test → drag, or add point on empty
+            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
+                let Some(cursor_pos) = cursor.position_in(bounds) else {
+                    return None;
+                };
+
+                let hit_radius = 12.0;
+                let mut nearest_idx = None;
+                let mut nearest_dist = hit_radius * hit_radius;
+
+                for (i, pt) in self.points.iter().enumerate() {
+                    let px = margin + pt.x * inner_w;
+                    let py = data_to_py(pt.y);
+                    let dx = cursor_pos.x - px;
+                    let dy = cursor_pos.y - py;
+                    let dist2 = dx * dx + dy * dy;
+                    if dist2 < nearest_dist {
+                        nearest_dist = dist2;
+                        nearest_idx = Some(i);
+                    }
+                }
+
+                if let Some(idx) = nearest_idx {
+                    // Hit a point — start dragging
+                    state.dragging = Some(idx);
+                    return Some(CanvasAction::capture());
+                }
+
+                // Empty space — add a new point
+                let nx = ((cursor_pos.x - margin) / inner_w).clamp(0.0, 1.0);
+                let ny = self.y_min
+                    + (1.0 - (cursor_pos.y - margin) / inner_h) * (self.y_max - self.y_min);
+                let ny = ny.clamp(self.y_min, self.y_max);
+
+                let mut new_points = self.points.clone();
+                new_points.push(CurvePoint { x: nx, y: ny });
+                new_points.sort_by(|a, b| {
+                    a.x.partial_cmp(&b.x)
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                });
+
+                Some(CanvasAction::publish((self.on_changed)(new_points))
+                    .and_capture())
+            }
+
+            // Cursor moved: drag point — outer anchors vertical only
+            Event::Mouse(mouse::Event::CursorMoved { .. }) => {
+                let Some(cursor_pos) = cursor.position_in(bounds) else {
+                    return None;
+                };
+
+                if let Some(idx) = state.dragging {
+                    let nx = ((cursor_pos.x - margin) / inner_w).clamp(0.0, 1.0);
+                    let ny = self.y_min
+                        + (1.0 - (cursor_pos.y - margin) / inner_h)
+                            * (self.y_max - self.y_min);
+                    let ny = ny.clamp(self.y_min, self.y_max);
+
+                    let mut new_points = self.points.clone();
+                    new_points[idx].y = ny;
+
+                    // Inner points move freely x and y (clamped between neighbors);
+                    // outer anchors (idx 0, idx last) keep x fixed
+                    if idx > 0 && idx < new_points.len() - 1 {
+                        let x = nx.clamp(
+                            new_points[idx - 1].x + 0.001,
+                            new_points[idx + 1].x - 0.001,
+                        );
+                        new_points[idx].x = x;
+                    }
+
+                    return Some(
+                        CanvasAction::publish((self.on_changed)(new_points))
+                            .and_capture(),
+                    );
+                }
+                None
+            }
+
+            // Right click: remove point if hit and more than 2 exist
+            Event::Mouse(mouse::Event::ButtonPressed(
+                mouse::Button::Right,
+            )) => {
+                let Some(cursor_pos) = cursor.position_in(bounds) else {
+                    return None;
+                };
+
+                let hit_radius = 12.0;
+                let mut nearest_idx = None;
+                let mut nearest_dist = hit_radius * hit_radius;
+
+                for (i, pt) in self.points.iter().enumerate() {
+                    let px = margin + pt.x * inner_w;
+                    let py = data_to_py(pt.y);
+                    let dx = cursor_pos.x - px;
+                    let dy = cursor_pos.y - py;
+                    let dist2 = dx * dx + dy * dy;
+                    if dist2 < nearest_dist {
+                        nearest_dist = dist2;
+                        nearest_idx = Some(i);
+                    }
+                }
+
+                if let Some(i) = nearest_idx {
+                    if self.points.len() <= 2 {
+                        return Some(CanvasAction::capture());
+                    }
+                    let mut new_points = self.points.clone();
+                    new_points.remove(i);
+                    return Some(
+                        CanvasAction::publish((self.on_changed)(new_points))
+                            .and_capture(),
+                    );
+                }
+
+                // Right-click on empty — no action, just consume event
+                Some(CanvasAction::capture())
+            }
+
+            _ => None,
+        }
+    }
+
+    fn draw(
+        &self,
+        _state: &Self::State,
+        renderer: &iced::Renderer,
+        _theme: &iced::Theme,
+        bounds: Rectangle,
+        _cursor: mouse::Cursor,
+    ) -> Vec<Geometry> {
+        let mut frame = Frame::new(renderer, bounds.size());
+
+        // Background
+        frame.fill_rectangle(
+            Point::ORIGIN,
+            bounds.size(),
+            Color::from_rgb(0.12, 0.12, 0.14),
+        );
+
+        // Drawing margin — keeps grid, curve, and handles inside the visible area
+        let margin: f32 = 40.0;
+        let inner_w = (bounds.width - 2.0 * margin).max(0.0);
+        let inner_h = (bounds.height - 2.0 * margin).max(0.0);
+
+        // Helpers: map data coordinates → pixel coordinates within the margin-reserved area
+        let data_to_px = |data_x: f32| -> f32 { margin + data_x * inner_w };
+        let data_to_py = |data_y: f32| -> f32 {
+            let t = (data_y - self.y_min) / (self.y_max - self.y_min);
+            margin + (1.0 - t) * inner_h
+        };
+
+        // Grid
+        let grid_color = Color::from_rgba(0.25, 0.25, 0.3, 0.5);
+        for i in 0..=4 {
+            let x = margin + inner_w * i as f32 / 4.0;
+            let y = margin + inner_h * i as f32 / 4.0;
+            frame.stroke(
+                &Path::new(|b| {
+                    b.move_to(Point::new(x, margin));
+                    b.line_to(Point::new(x, margin + inner_h));
+                }),
+                Stroke::default().with_color(grid_color).with_width(1.0),
+            );
+            frame.stroke(
+                &Path::new(|b| {
+                    b.move_to(Point::new(margin, y));
+                    b.line_to(Point::new(margin + inner_w, y));
+                }),
+                Stroke::default().with_color(grid_color).with_width(1.0),
+            );
+        }
+
+        // Center line
+        let center_line_y = if (self.y_max - self.y_min).abs() > 1e-6 {
+            data_to_py(self.y_min + (self.y_max - self.y_min) * 0.5)
+        } else {
+            margin + inner_h * 0.5
+        };
+        frame.stroke(
+            &Path::new(|b| {
+                b.move_to(Point::new(margin, center_line_y));
+                b.line_to(Point::new(margin + inner_w, center_line_y));
+            }),
+            Stroke::default()
+                .with_color(Color::from_rgba(0.5, 0.5, 0.5, 0.6))
+                .with_width(1.0),
+        );
+
+        // Curve segments
+        let curve_color = Color::from_rgb(0.3, 0.7, 1.0);
+        if !self.points.is_empty() {
+            let path = {
+                let points = &self.points;
+                Path::new(move |b| {
+                    let first = &points[0];
+                    let sx = data_to_px(first.x);
+                    let sy = data_to_py(first.y);
+                    b.move_to(Point::new(sx, sy));
+                    for pt in &points[1..] {
+                        let px = data_to_px(pt.x);
+                        let py = data_to_py(pt.y);
+                        b.line_to(Point::new(px, py));
+                    }
+                })
+            };
+
+            frame.stroke(
+                &path,
+                Stroke::default()
+                    .with_color(curve_color)
+                    .with_width(2.0),
+            );
+        }
+
+        // Point handles
+        let handle_color = Color::from_rgb(1.0, 0.9, 0.3);
+        for pt in &self.points {
+            let px = data_to_px(pt.x);
+            let py = data_to_py(pt.y);
+            frame.fill(&Path::circle(Point::new(px, py), 6.0), handle_color);
+        }
+
+        // Label
+        frame.fill_text(Text {
+            content: self.label.to_string(),
+            position: Point::new(8.0, 16.0),
+            color: Color::from_rgba(0.8, 0.8, 0.8, 0.8),
+            size: 34.0.into(),
+            ..Text::default()
+        });
+
+        // X-axis labels
+        frame.fill_text(Text {
+            content: "0 Hz".to_string(),
+            position: Point::new(margin, margin + inner_h + 2.0),
+            color: Color::from_rgba(0.6, 0.6, 0.6, 0.8),
+            size: 28.0.into(),
+            ..Text::default()
+        });
+        frame.fill_text(Text {
+            content: "Nyquist".to_string(),
+            position: Point::new(margin + inner_w - 130.0, margin + inner_h + 2.0),
+            color: Color::from_rgba(0.6, 0.6, 0.6, 0.8),
+            size: 28.0.into(),
+            ..Text::default()
+        });
+
+        vec![frame.into_geometry()]
+    }
+
+    fn mouse_interaction(
+        &self,
+        _state: &Self::State,
+        bounds: Rectangle,
+        cursor: mouse::Cursor,
+    ) -> mouse::Interaction {
+        if cursor.is_over(bounds) {
+            mouse::Interaction::Crosshair
+        } else {
+            mouse::Interaction::default()
+        }
+    }
+}

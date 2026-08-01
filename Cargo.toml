@@ -1,6 +1,14 @@
 [package]
-name = "spectral-phase-locker-ai"
+name = "spectral-phase-locker"
 version = "0.1.0"
-edition = "2024"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
 
 [dependencies]
+nice-plug-iced = { version = "0.2", features = ["canvas"] }
+realfft = "3.5"
+serde = { version = "1", features = ["derive"] }
+nice-plug = "0.2"
+rustfft = "6"
