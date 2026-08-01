@@ -1,12 +1,19 @@
 use crate::curve::CurvePoint;
-use crate::params::Message;
-use crate::consts::{CANVAS_TITLE_SIZE, AXIS_LABEL_SIZE};
+use crate::messages::Message;
+use crate::consts::{
+    CANVAS_TITLE_SIZE, AXIS_LABEL_SIZE,
+    CANVAS_MARGIN, CANVAS_HIT_RADIUS, CANVAS_MIN_POINT_GAP,
+    CANVAS_HANDLE_RADIUS, CANVAS_CURVE_WIDTH, CANVAS_GRID_WIDTH,
+    CANVAS_NYQUIST_OFFSET,
+    CANVAS_BG, CANVAS_GRID, CANVAS_CENTER_LINE,
+    CANVAS_CURVE, CANVAS_HANDLE, CANVAS_LABEL, CANVAS_AXIS_LABEL,
+};
 use nice_plug_iced::iced;
 use nice_plug_iced::iced::{
     widget::canvas::{Path, Frame, Stroke, Text, Event, Program, Geometry},
     widget::Action as CanvasAction,
     mouse,
-    {Color, Point, Rectangle},
+    {Point, Rectangle},
 };
 
 // ---------------------------------------------------------------------------
@@ -36,7 +43,7 @@ impl Program<Message> for CurveCanvas {
         bounds: Rectangle,
         cursor: mouse::Cursor,
     ) -> Option<CanvasAction<Message>> {
-        let margin: f32 = 40.0;
+        let margin: f32 = CANVAS_MARGIN;
         let inner_w = (bounds.width - 2.0 * margin).max(0.0);
         let inner_h = (bounds.height - 2.0 * margin).max(0.0);
 
@@ -69,7 +76,7 @@ impl Program<Message> for CurveCanvas {
                     return None;
                 };
 
-                let hit_radius = 12.0;
+                let hit_radius = CANVAS_HIT_RADIUS;
                 let mut nearest_idx = None;
                 let mut nearest_dist = hit_radius * hit_radius;
 
@@ -128,8 +135,8 @@ impl Program<Message> for CurveCanvas {
                     // outer anchors (idx 0, idx last) keep x fixed
                     if idx > 0 && idx < new_points.len() - 1 {
                         let x = nx.clamp(
-                            new_points[idx - 1].x + 0.001,
-                            new_points[idx + 1].x - 0.001,
+                            new_points[idx - 1].x + CANVAS_MIN_POINT_GAP,
+                            new_points[idx + 1].x - CANVAS_MIN_POINT_GAP,
                         );
                         new_points[idx].x = x;
                     }
@@ -150,7 +157,7 @@ impl Program<Message> for CurveCanvas {
                     return None;
                 };
 
-                let hit_radius = 12.0;
+                let hit_radius = CANVAS_HIT_RADIUS;
                 let mut nearest_idx = None;
                 let mut nearest_dist = hit_radius * hit_radius;
 
@@ -200,11 +207,11 @@ impl Program<Message> for CurveCanvas {
         frame.fill_rectangle(
             Point::ORIGIN,
             bounds.size(),
-            Color::from_rgb(0.12, 0.12, 0.14),
+            CANVAS_BG,
         );
 
         // Drawing margin — keeps grid, curve, and handles inside the visible area
-        let margin: f32 = 40.0;
+        let margin: f32 = CANVAS_MARGIN;
         let inner_w = (bounds.width - 2.0 * margin).max(0.0);
         let inner_h = (bounds.height - 2.0 * margin).max(0.0);
 
@@ -216,7 +223,7 @@ impl Program<Message> for CurveCanvas {
         };
 
         // Grid
-        let grid_color = Color::from_rgba(0.25, 0.25, 0.3, 0.5);
+        let grid_color = CANVAS_GRID;
         for i in 0..=4 {
             let x = margin + inner_w * i as f32 / 4.0;
             let y = margin + inner_h * i as f32 / 4.0;
@@ -225,14 +232,14 @@ impl Program<Message> for CurveCanvas {
                     b.move_to(Point::new(x, margin));
                     b.line_to(Point::new(x, margin + inner_h));
                 }),
-                Stroke::default().with_color(grid_color).with_width(1.0),
+                Stroke::default().with_color(grid_color).with_width(CANVAS_GRID_WIDTH),
             );
             frame.stroke(
                 &Path::new(|b| {
                     b.move_to(Point::new(margin, y));
                     b.line_to(Point::new(margin + inner_w, y));
                 }),
-                Stroke::default().with_color(grid_color).with_width(1.0),
+                Stroke::default().with_color(grid_color).with_width(CANVAS_GRID_WIDTH),
             );
         }
 
@@ -248,12 +255,12 @@ impl Program<Message> for CurveCanvas {
                 b.line_to(Point::new(margin + inner_w, center_line_y));
             }),
             Stroke::default()
-                .with_color(Color::from_rgba(0.5, 0.5, 0.5, 0.6))
-                .with_width(1.0),
+                .with_color(CANVAS_CENTER_LINE)
+                .with_width(CANVAS_GRID_WIDTH),
         );
 
         // Curve segments
-        let curve_color = Color::from_rgb(0.3, 0.7, 1.0);
+        let curve_color = CANVAS_CURVE;
         if !self.points.is_empty() {
             let path = {
                 let points = &self.points;
@@ -274,23 +281,23 @@ impl Program<Message> for CurveCanvas {
                 &path,
                 Stroke::default()
                     .with_color(curve_color)
-                    .with_width(2.0),
+                    .with_width(CANVAS_CURVE_WIDTH),
             );
         }
 
         // Point handles
-        let handle_color = Color::from_rgb(1.0, 0.9, 0.3);
+        let handle_color = CANVAS_HANDLE;
         for pt in &self.points {
             let px = data_to_px(pt.x);
             let py = data_to_py(pt.y);
-            frame.fill(&Path::circle(Point::new(px, py), 6.0), handle_color);
+            frame.fill(&Path::circle(Point::new(px, py), CANVAS_HANDLE_RADIUS), handle_color);
         }
 
         // Label
         frame.fill_text(Text {
             content: self.label.to_string(),
             position: Point::new(8.0, 0.0),
-            color: Color::from_rgba(0.8, 0.8, 0.8, 0.8),
+            color: CANVAS_LABEL,
             size: CANVAS_TITLE_SIZE.into(),
             ..Text::default()
         });
@@ -299,14 +306,14 @@ impl Program<Message> for CurveCanvas {
         frame.fill_text(Text {
             content: "0 Hz".to_string(),
             position: Point::new(margin, margin + inner_h + 2.0),
-            color: Color::from_rgba(0.6, 0.6, 0.6, 0.8),
+            color: CANVAS_AXIS_LABEL,
             size: AXIS_LABEL_SIZE.into(),
             ..Text::default()
         });
         frame.fill_text(Text {
             content: "Nyquist".to_string(),
-            position: Point::new(margin + inner_w - 75.0, margin + inner_h + 2.0),
-            color: Color::from_rgba(0.6, 0.6, 0.6, 0.8),
+            position: Point::new(margin + inner_w - CANVAS_NYQUIST_OFFSET, margin + inner_h + 2.0),
+            color: CANVAS_AXIS_LABEL,
             size: AXIS_LABEL_SIZE.into(),
             ..Text::default()
         });

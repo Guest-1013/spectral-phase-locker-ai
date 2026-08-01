@@ -1,7 +1,19 @@
 use crate::curve::CurvePoint;
-use crate::params::{Message, SpectralPhaseLockerParams};
+use crate::messages::Message;
+use crate::params::SpectralPhaseLockerParams;
 use crate::canvas::CurveCanvas;
-use crate::consts::{SLIDER_TEXT_SIZE, TITLE_SIZE, DESCRIPTION_SIZE};
+use crate::consts::{
+    BLOCK_SIZE_LOG2_MAX, BLOCK_SIZE_LOG2_MIN,
+    DESCRIPTION_SIZE, SLIDER_TEXT_SIZE, TITLE_SIZE,
+    OVERLAP_LOG2_MAX, OVERLAP_LOG2_MIN,
+    SAMPLING_FACTOR_LOG2_MAX, SAMPLING_FACTOR_LOG2_MIN,
+    PHASE_MIX_MAX, PHASE_MIX_MIN,
+    ORIGINAL_PHASE_MIX_MAX, ORIGINAL_PHASE_MIX_MIN,
+    SLIDER_ROW_SPACING, SLIDER_COLUMN_SPACING, CONTENT_SPACING,
+    DESCRIPTION_SPACING, DESCRIPTION_TEXT_CLR,
+    CONTENT_PADDING_H, CONTENT_PADDING_V,
+    CANVAS_HEIGHT, GUI_BG,
+};
 
 use nice_plug_iced::NiceGuiContext;
 use nice_plug_iced::iced::{
@@ -67,7 +79,7 @@ impl SpectralPhaseLockerGui {
             Message::SetBlockSize(v) => {
                 self.param_values.block_size_log2 = v;
                 let setter = self.nice_ctx.param_setter();
-                let norm = (v as f32 - 2.0) / (16.0 - 2.0);
+                let norm = (v as f32 - BLOCK_SIZE_LOG2_MIN as f32) / (BLOCK_SIZE_LOG2_MAX - BLOCK_SIZE_LOG2_MIN) as f32;
                 setter.begin_set_parameter(&self.params.block_size_log2);
                 setter.set_parameter_normalized(&self.params.block_size_log2, norm);
                 setter.end_set_parameter(&self.params.block_size_log2);
@@ -76,7 +88,7 @@ impl SpectralPhaseLockerGui {
             Message::SetOverlap(v) => {
                 self.param_values.overlap_log2 = v;
                 let setter = self.nice_ctx.param_setter();
-                let norm = v as f32 / 2.0;
+                let norm = v as f32 / OVERLAP_LOG2_MAX as f32;
                 setter.begin_set_parameter(&self.params.overlap_log2);
                 setter.set_parameter_normalized(&self.params.overlap_log2, norm);
                 setter.end_set_parameter(&self.params.overlap_log2);
@@ -85,7 +97,7 @@ impl SpectralPhaseLockerGui {
             Message::SetSamplingFactor(v) => {
                 self.param_values.sampling_factor_log2 = v;
                 let setter = self.nice_ctx.param_setter();
-                let norm = (v as f32 + 5.0) / 7.0;
+                let norm = (v as f32 - SAMPLING_FACTOR_LOG2_MIN as f32) / (SAMPLING_FACTOR_LOG2_MAX - SAMPLING_FACTOR_LOG2_MIN) as f32;
                 setter.begin_set_parameter(&self.params.sampling_factor_log2);
                 setter.set_parameter_normalized(&self.params.sampling_factor_log2, norm);
                 setter.end_set_parameter(&self.params.sampling_factor_log2);
@@ -132,19 +144,19 @@ impl SpectralPhaseLockerGui {
             .size(TITLE_SIZE)
             .color(Color::WHITE);
         let controls_row1 = row![
-            param_slider("block size [log2]", params.block_size_log2 as f32, 2.0, 16.0, 1.0, |v| Message::SetBlockSize(v as i32)),
-            param_slider("overlap [log2]", params.overlap_log2 as f32, 0.0, 2.0, 1.0, |v| Message::SetOverlap(v as i32)),
-            param_slider("sampling factor [log2]", params.sampling_factor_log2 as f32, -5.0, 2.0, 1.0, |v| Message::SetSamplingFactor(v as i32)),
+            param_slider("block size [log2]", params.block_size_log2 as f32, BLOCK_SIZE_LOG2_MIN as f32, BLOCK_SIZE_LOG2_MAX as f32, 1.0, |v| Message::SetBlockSize(v as i32)),
+            param_slider("overlap [log2]", params.overlap_log2 as f32, OVERLAP_LOG2_MIN as f32, OVERLAP_LOG2_MAX as f32, 1.0, |v| Message::SetOverlap(v as i32)),
+            param_slider("sampling factor [log2]", params.sampling_factor_log2 as f32, SAMPLING_FACTOR_LOG2_MIN as f32, SAMPLING_FACTOR_LOG2_MAX as f32, 1.0, |v| Message::SetSamplingFactor(v as i32)),
         ]
-        .spacing(10);
+        .spacing(SLIDER_ROW_SPACING);
 
         let controls_row2 = row![
-            param_slider("phase mix", params.phase_mix, 0.0, 1.0, 0.01, Message::SetPhaseMix),
-            param_slider("original phase mix", params.original_phase_mix, 0.0, 1.0, 0.01, Message::SetOriginalPhaseMix),
+            param_slider("phase mix", params.phase_mix, PHASE_MIX_MIN, PHASE_MIX_MAX, 0.01, Message::SetPhaseMix),
+            param_slider("original phase mix", params.original_phase_mix, ORIGINAL_PHASE_MIX_MIN, ORIGINAL_PHASE_MIX_MAX, 0.01, Message::SetOriginalPhaseMix),
         ]
-        .spacing(10);
+        .spacing(SLIDER_ROW_SPACING);
 
-        let control_column = column![controls_row1, controls_row2].spacing(8);
+        let control_column = column![controls_row1, controls_row2].spacing(SLIDER_COLUMN_SPACING);
 
         let phase_canvas = Canvas::new(CurveCanvas {
             points: self.phase_curve.clone(),
@@ -154,7 +166,7 @@ impl SpectralPhaseLockerGui {
             on_changed: Message::PhaseCurveChanged,
         })
         .width(Length::Fill)
-        .height(280);
+        .height(CANVAS_HEIGHT);
 
         let mix_canvas = Canvas::new(CurveCanvas {
             points: self.mix_curve.clone(),
@@ -164,27 +176,27 @@ impl SpectralPhaseLockerGui {
             on_changed: Message::MixCurveChanged,
         })
         .width(Length::Fill)
-        .height(280);
+        .height(CANVAS_HEIGHT);
 
         let description = column(
             USAGE_TEXT.iter().map(|line| {
                 text(*line)
                     .size(DESCRIPTION_SIZE)
-                    .color(Color::from_rgba(0.6, 0.6, 0.6, 1.0))
+                    .color(DESCRIPTION_TEXT_CLR)
                     .into()
             }).collect::<Vec<_>>()
-        ).spacing(4);
+        ).spacing(DESCRIPTION_SPACING);
 
         container(
             column![title, control_column, phase_canvas, mix_canvas, description]
-                .spacing(10)
-                .padding([10.0, 25.0])
+                .spacing(CONTENT_SPACING)
+                .padding([CONTENT_PADDING_V, CONTENT_PADDING_H])
         )
         .width(Length::Fill)
         .height(Length::Fill)
         .style(|_theme| {
             container::Style {
-                background: Some(Background::Color(Color::from_rgb(0.22, 0.22, 0.24))),
+                background: Some(Background::Color(GUI_BG)),
                 ..Default::default()
             }
         })

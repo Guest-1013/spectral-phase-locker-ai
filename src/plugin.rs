@@ -13,8 +13,8 @@ use nice_plug_iced::iced;
 use realfft::{RealFftPlanner, RealToComplex, ComplexToReal};
 use rustfft::num_complex::Complex;
 
-use crate::curve::lookup_curve;
-use crate::params::{SpectralPhaseLockerParams, GuiSharedState};
+use crate::messages::GuiSharedState;
+use crate::params::SpectralPhaseLockerParams;
 use crate::gui::SpectralPhaseLockerGui;
 
 // ---------------------------------------------------------------------------
@@ -189,9 +189,7 @@ impl Plugin for SpectralPhaseLocker {
             .as_ref()
             .expect("FFT inverse plan not initialized");
 
-        let nyquist_bin = fft_size / 2;
         let fft_size_f = fft_size as f32;
-        let nyquist_f = nyquist_bin as f32;
 
         self.stft.process_overlap_add(
             buffer,
@@ -214,41 +212,15 @@ impl Plugin for SpectralPhaseLocker {
                     )
                     .expect("forward FFT failed");
 
-                // Process each frequency bin
-                for k in 0..=nyquist_bin {
-                    let c = self.spectrum[k];
-                    let amplitude = (c.re * c.re + c.im * c.im).sqrt();
-
-                    if amplitude < 1e-10 {
-                        continue;
-                    }
-
-                    let phase = c.im.atan2(c.re);
-
-                    // Normalized frequency [0, 1]
-                    let freq_norm = (k as f32) / nyquist_f;
-
-                    // Sampling factor scaling with euclidean wrap
-                    let freq_scaled = freq_norm * 2.0f32.powi(sampling_factor_log2);
-                    let freq_scaled = freq_scaled.rem_euclid(1.0);
-
-                    // Look up curves
-                    let target_phase_norm = lookup_curve(&phase_curve, freq_scaled);
-                    let og_mix_per_bin = lookup_curve(&mix_curve, freq_scaled);
-
-                    let target_phase =
-                        (target_phase_norm - 0.5) * 2.0 * std::f32::consts::PI;
-                    let modified_phase =
-                        phase * og_mix_per_bin * original_phase_mix + target_phase * phase_mix;
-
-                    self.spectrum[k] = Complex {
-                        re: amplitude * modified_phase.cos(),
-                        im: amplitude * modified_phase.sin(),
-                    };
-                }
-                // Force DC and Nyquist bin imaginary parts to zero (required by real inverse FFT)
-                self.spectrum[0].im = 0.0;
-                self.spectrum[nyquist_bin].im = 0.0;
+                // Process each frequency bin (PD spectral phase locker formula)
+                crate::dsp::process_spectrum(
+                    &mut self.spectrum,
+                    &phase_curve,
+                    &mix_curve,
+                    phase_mix,
+                    original_phase_mix,
+                    sampling_factor_log2,
+                );
 
 
                 // Inverse FFT
@@ -296,7 +268,7 @@ impl Plugin for SpectralPhaseLocker {
                 )
                 .title("spectral phase locker")
                 .subscription(|_state| {
-                    iced::poll_events().map(|_| crate::params::Message::Poll)
+                    iced::poll_events().map(|_| crate::messages::Message::Poll)
                 })
                 .run()
             },

@@ -5,6 +5,14 @@ use nice_plug::editor::dpi::LogicalSize;
 use nice_plug_iced::WindowState;
 
 use crate::curve::{CurvePoint, default_phase_curve, default_mix_curve};
+use crate::consts::{
+    BLOCK_SIZE_LOG2_DEFAULT, BLOCK_SIZE_LOG2_MAX, BLOCK_SIZE_LOG2_MIN,
+    OVERLAP_LOG2_DEFAULT, OVERLAP_LOG2_MAX, OVERLAP_LOG2_MIN,
+    SAMPLING_FACTOR_LOG2_DEFAULT, SAMPLING_FACTOR_LOG2_MAX, SAMPLING_FACTOR_LOG2_MIN,
+    PHASE_MIX_DEFAULT, PHASE_MIX_MAX, PHASE_MIX_MIN,
+    ORIGINAL_PHASE_MIX_DEFAULT, ORIGINAL_PHASE_MIX_MAX, ORIGINAL_PHASE_MIX_MIN,
+    WINDOW_HEIGHT, WINDOW_WIDTH,
+};
 
 // ---------------------------------------------------------------------------
 // Parameters
@@ -42,52 +50,31 @@ impl Default for SpectralPhaseLockerParams {
         Self {
             block_size_log2: IntParam::new(
                 "block size [log2]",
-                10,
-                IntRange::Linear { min: 2, max: 16 },
+                BLOCK_SIZE_LOG2_DEFAULT,
+                IntRange::Linear { min: BLOCK_SIZE_LOG2_MIN, max: BLOCK_SIZE_LOG2_MAX },
             ),
             overlap_log2: IntParam::new(
                 "overlap [log2]",
-                0,
-                IntRange::Linear { min: 0, max: 2 },
+                OVERLAP_LOG2_DEFAULT,
+                IntRange::Linear { min: OVERLAP_LOG2_MIN, max: OVERLAP_LOG2_MAX },
             ),
             sampling_factor_log2: IntParam::new(
                 "sampling factor [log2]",
-                0,
-                IntRange::Linear { min: -5, max: 2 },
+                SAMPLING_FACTOR_LOG2_DEFAULT,
+                IntRange::Linear { min: SAMPLING_FACTOR_LOG2_MIN, max: SAMPLING_FACTOR_LOG2_MAX },
             ),
-            phase_mix: FloatParam::new("phase mix", 1.0, FloatRange::Linear { min: 0.0, max: 1.0 })
+            phase_mix: FloatParam::new("phase mix", PHASE_MIX_DEFAULT, FloatRange::Linear { min: PHASE_MIX_MIN, max: PHASE_MIX_MAX })
                 .with_smoother(SmoothingStyle::Linear(2.0)),
             original_phase_mix: FloatParam::new(
                 "original phase mix",
-                0.0,
-                FloatRange::Linear { min: 0.0, max: 1.0 },
+                ORIGINAL_PHASE_MIX_DEFAULT,
+                FloatRange::Linear { min: ORIGINAL_PHASE_MIX_MIN, max: ORIGINAL_PHASE_MIX_MAX },
             )
             .with_smoother(SmoothingStyle::Linear(2.0)),
             phase_curve: RwLock::new(default_phase_curve()),
             mix_curve: RwLock::new(default_mix_curve()),
-            window_state: WindowState::from_size(LogicalSize::new(850.0, 960.0)),
+            window_state: WindowState::from_size(LogicalSize::new(WINDOW_WIDTH, WINDOW_HEIGHT)),
         }
     }
 }
 
-// ---------------------------------------------------------------------------
-// GUI shared state
-// ---------------------------------------------------------------------------
-
-pub(crate) struct GuiSharedState;
-
-// ---------------------------------------------------------------------------
-// GUI messages
-// ---------------------------------------------------------------------------
-
-#[derive(Debug, Clone)]
-pub(crate) enum Message {
-    Poll,
-    SetBlockSize(i32),
-    SetOverlap(i32),
-    SetSamplingFactor(i32),
-    SetPhaseMix(f32),
-    SetOriginalPhaseMix(f32),
-    PhaseCurveChanged(Vec<CurvePoint>),
-    MixCurveChanged(Vec<CurvePoint>),
-}

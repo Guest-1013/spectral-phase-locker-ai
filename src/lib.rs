@@ -1,4 +1,6 @@
 mod curve;
+mod dsp;
+mod messages;
 mod params;
 mod plugin;
 mod canvas;
