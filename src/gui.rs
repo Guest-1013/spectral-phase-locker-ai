@@ -178,7 +178,7 @@ impl SpectralPhaseLockerGui {
         container(
             column![title, control_column, phase_canvas, mix_canvas, description]
                 .spacing(10)
-                .padding(10)
+                .padding([10.0, 25.0])
         )
         .width(Length::Fill)
         .height(Length::Fill)

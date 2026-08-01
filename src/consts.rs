@@ -3,10 +3,10 @@
 // ---------------------------------------------------------------------------
 
 /// Slider label and value text size (px)
-pub(crate) const SLIDER_TEXT_SIZE: f32 = 26.0;
+pub(crate) const SLIDER_TEXT_SIZE: f32 = 24.0;
 
 /// Canvas title label size (px)
-pub(crate) const CANVAS_TITLE_SIZE: f32 = 26.0;
+pub(crate) const CANVAS_TITLE_SIZE: f32 = 24.0;
 
 /// X-axis label size — "0 Hz" and "Nyquist" (px)
 pub(crate) const AXIS_LABEL_SIZE: f32 = 22.0;
