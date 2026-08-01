@@ -128,19 +128,19 @@ impl SpectralPhaseLockerGui {
         let params = &self.param_values;
 
 
-        let title = text("Spectral Phase Locker")
+        let title = text("spectral phase locker")
             .size(TITLE_SIZE)
             .color(Color::WHITE);
         let controls_row1 = row![
-            param_slider("Block Size", params.block_size_log2 as f32, 2.0, 16.0, 1.0, |v| Message::SetBlockSize(v as i32)),
-            param_slider("Overlap", params.overlap_log2 as f32, 0.0, 2.0, 1.0, |v| Message::SetOverlap(v as i32)),
-            param_slider("Samp Factor", params.sampling_factor_log2 as f32, -5.0, 2.0, 1.0, |v| Message::SetSamplingFactor(v as i32)),
+            param_slider("block size [log2]", params.block_size_log2 as f32, 2.0, 16.0, 1.0, |v| Message::SetBlockSize(v as i32)),
+            param_slider("overlap [log2]", params.overlap_log2 as f32, 0.0, 2.0, 1.0, |v| Message::SetOverlap(v as i32)),
+            param_slider("sampling factor [log2]", params.sampling_factor_log2 as f32, -5.0, 2.0, 1.0, |v| Message::SetSamplingFactor(v as i32)),
         ]
         .spacing(10);
 
         let controls_row2 = row![
-            param_slider("Phase Mix", params.phase_mix, 0.0, 1.0, 0.01, Message::SetPhaseMix),
-            param_slider("Original Phase Mix", params.original_phase_mix, 0.0, 1.0, 0.01, Message::SetOriginalPhaseMix),
+            param_slider("phase mix", params.phase_mix, 0.0, 1.0, 0.01, Message::SetPhaseMix),
+            param_slider("original phase mix", params.original_phase_mix, 0.0, 1.0, 0.01, Message::SetOriginalPhaseMix),
         ]
         .spacing(10);
 
@@ -150,7 +150,7 @@ impl SpectralPhaseLockerGui {
             points: self.phase_curve.clone(),
             y_min: 0.0,
             y_max: 1.0,
-            label: "Phase Lock Function",
+            label: "phase lock function",
             on_changed: Message::PhaseCurveChanged,
         })
         .width(Length::Fill)
@@ -160,7 +160,7 @@ impl SpectralPhaseLockerGui {
             points: self.mix_curve.clone(),
             y_min: 0.0,
             y_max: 1.0,
-            label: "Original Phase Mix Function",
+            label: "original phase mix function",
             on_changed: Message::MixCurveChanged,
         })
         .width(Length::Fill)
@@ -193,10 +193,10 @@ impl SpectralPhaseLockerGui {
 }
 
 const USAGE_TEXT: &[&str] = &[
-    "Spectral Phase Locker — FFT-based phase manipulation.",
-    "Draw curves to control phase locking and mix per frequency bin.",
-    "Phase Lock curve: 0 = original phase, 1 = locked (zero) phase.",
-    "Mix curve: blend between locked and original phase.",
+    "spectral phase locker \u{2014} FFT-based spectral phase manipulation.",
+    "phase lock function: target phase per bin (y: 0 \u{2192} \u{2212}\u{03C0}, 0.5 \u{2192} 0, 1 \u{2192} +\u{03C0} rad).",
+    "original phase mix function: per-bin weight of original phase (0\u{2013}1).",
+    "phase mix / original phase mix sliders: global blend weights.",
 ];
 
 pub(crate) fn param_slider<'a>(

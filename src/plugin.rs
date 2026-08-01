@@ -105,8 +105,8 @@ impl SpectralPhaseLocker {
 }
 
 impl Plugin for SpectralPhaseLocker {
-    const NAME: &'static str = "Spectral Phase Locker";
-    const VENDOR: &'static str = "Oh My Pi";
+    const NAME: &'static str = "spectral phase locker";
+    const VENDOR: &'static str = "Guest_1013 with Oh My Pi & deepseek-v4-pro";
     const URL: &'static str = "";
     const EMAIL: &'static str = "";
     const VERSION: &'static str = env!("CARGO_PKG_VERSION");
@@ -238,10 +238,8 @@ impl Plugin for SpectralPhaseLocker {
 
                     let target_phase =
                         (target_phase_norm - 0.5) * 2.0 * std::f32::consts::PI;
-                    let eff_mix = (phase_mix * (1.0 - og_mix_per_bin * original_phase_mix))
-                        .clamp(0.0, 1.0);
-
-                    let modified_phase = phase * (1.0 - eff_mix) + target_phase * eff_mix;
+                    let modified_phase =
+                        phase * og_mix_per_bin * original_phase_mix + target_phase * phase_mix;
 
                     self.spectrum[k] = Complex {
                         re: amplitude * modified_phase.cos(),
@@ -296,7 +294,7 @@ impl Plugin for SpectralPhaseLocker {
                     SpectralPhaseLockerGui::update,
                     SpectralPhaseLockerGui::view,
                 )
-                .title("Spectral Phase Locker")
+                .title("spectral phase locker")
                 .subscription(|_state| {
                     iced::poll_events().map(|_| crate::params::Message::Poll)
                 })

@@ -167,7 +167,7 @@ impl Program<Message> for CurveCanvas {
                 }
 
                 if let Some(i) = nearest_idx {
-                    if self.points.len() <= 2 {
+                    if self.points.len() <= 2 || i == 0 || i == self.points.len() - 1 {
                         return Some(CanvasAction::capture());
                     }
                     let mut new_points = self.points.clone();

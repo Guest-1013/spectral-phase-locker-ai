@@ -41,24 +41,24 @@ impl Default for SpectralPhaseLockerParams {
     fn default() -> Self {
         Self {
             block_size_log2: IntParam::new(
-                "Block Size [log2]",
+                "block size [log2]",
                 10,
                 IntRange::Linear { min: 2, max: 16 },
             ),
             overlap_log2: IntParam::new(
-                "Overlap [log2]",
+                "overlap [log2]",
                 0,
                 IntRange::Linear { min: 0, max: 2 },
             ),
             sampling_factor_log2: IntParam::new(
-                "Sampling Factor [log2]",
+                "sampling factor [log2]",
                 0,
                 IntRange::Linear { min: -5, max: 2 },
             ),
-            phase_mix: FloatParam::new("Phase Mix", 1.0, FloatRange::Linear { min: 0.0, max: 1.0 })
+            phase_mix: FloatParam::new("phase mix", 1.0, FloatRange::Linear { min: 0.0, max: 1.0 })
                 .with_smoother(SmoothingStyle::Linear(2.0)),
             original_phase_mix: FloatParam::new(
-                "Original Phase Mix",
+                "original phase mix",
                 0.0,
                 FloatRange::Linear { min: 0.0, max: 1.0 },
             )
