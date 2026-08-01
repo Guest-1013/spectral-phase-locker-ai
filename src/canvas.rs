@@ -1,5 +1,6 @@
 use crate::curve::CurvePoint;
 use crate::params::Message;
+use crate::consts::{CANVAS_TITLE_SIZE, AXIS_LABEL_SIZE};
 use nice_plug_iced::iced;
 use nice_plug_iced::iced::{
     widget::canvas::{Path, Frame, Stroke, Text, Event, Program, Geometry},
@@ -288,9 +289,9 @@ impl Program<Message> for CurveCanvas {
         // Label
         frame.fill_text(Text {
             content: self.label.to_string(),
-            position: Point::new(8.0, 16.0),
+            position: Point::new(8.0, 0.0),
             color: Color::from_rgba(0.8, 0.8, 0.8, 0.8),
-            size: 34.0.into(),
+            size: CANVAS_TITLE_SIZE.into(),
             ..Text::default()
         });
 
@@ -299,14 +300,14 @@ impl Program<Message> for CurveCanvas {
             content: "0 Hz".to_string(),
             position: Point::new(margin, margin + inner_h + 2.0),
             color: Color::from_rgba(0.6, 0.6, 0.6, 0.8),
-            size: 28.0.into(),
+            size: AXIS_LABEL_SIZE.into(),
             ..Text::default()
         });
         frame.fill_text(Text {
             content: "Nyquist".to_string(),
-            position: Point::new(margin + inner_w - 130.0, margin + inner_h + 2.0),
+            position: Point::new(margin + inner_w - 75.0, margin + inner_h + 2.0),
             color: Color::from_rgba(0.6, 0.6, 0.6, 0.8),
-            size: 28.0.into(),
+            size: AXIS_LABEL_SIZE.into(),
             ..Text::default()
         });
 

@@ -1,6 +1,7 @@
 use crate::curve::CurvePoint;
 use crate::params::{Message, SpectralPhaseLockerParams};
 use crate::canvas::CurveCanvas;
+use crate::consts::{SLIDER_TEXT_SIZE, TITLE_SIZE, DESCRIPTION_SIZE};
 
 use nice_plug_iced::NiceGuiContext;
 use nice_plug_iced::iced::{
@@ -126,6 +127,10 @@ impl SpectralPhaseLockerGui {
     pub(crate) fn view(&self) -> iced::Element<'_, Message> {
         let params = &self.param_values;
 
+
+        let title = text("Spectral Phase Locker")
+            .size(TITLE_SIZE)
+            .color(Color::WHITE);
         let controls_row1 = row![
             param_slider("Block Size", params.block_size_log2 as f32, 2.0, 16.0, 1.0, |v| Message::SetBlockSize(v as i32)),
             param_slider("Overlap", params.overlap_log2 as f32, 0.0, 2.0, 1.0, |v| Message::SetOverlap(v as i32)),
@@ -135,7 +140,7 @@ impl SpectralPhaseLockerGui {
 
         let controls_row2 = row![
             param_slider("Phase Mix", params.phase_mix, 0.0, 1.0, 0.01, Message::SetPhaseMix),
-            param_slider("Orig Mix", params.original_phase_mix, 0.0, 1.0, 0.01, Message::SetOriginalPhaseMix),
+            param_slider("Original Phase Mix", params.original_phase_mix, 0.0, 1.0, 0.01, Message::SetOriginalPhaseMix),
         ]
         .spacing(10);
 
@@ -161,8 +166,17 @@ impl SpectralPhaseLockerGui {
         .width(Length::Fill)
         .height(280);
 
+        let description = column(
+            USAGE_TEXT.iter().map(|line| {
+                text(*line)
+                    .size(DESCRIPTION_SIZE)
+                    .color(Color::from_rgba(0.6, 0.6, 0.6, 1.0))
+                    .into()
+            }).collect::<Vec<_>>()
+        ).spacing(4);
+
         container(
-            column![control_column, phase_canvas, mix_canvas]
+            column![title, control_column, phase_canvas, mix_canvas, description]
                 .spacing(10)
                 .padding(10)
         )
@@ -178,6 +192,13 @@ impl SpectralPhaseLockerGui {
     }
 }
 
+const USAGE_TEXT: &[&str] = &[
+    "Spectral Phase Locker — FFT-based phase manipulation.",
+    "Draw curves to control phase locking and mix per frequency bin.",
+    "Phase Lock curve: 0 = original phase, 1 = locked (zero) phase.",
+    "Mix curve: blend between locked and original phase.",
+];
+
 pub(crate) fn param_slider<'a>(
     label: &'a str,
     value: f32,
@@ -187,9 +208,9 @@ pub(crate) fn param_slider<'a>(
     on_change: fn(f32) -> Message,
 ) -> iced::widget::Column<'a, Message> {
     column![
-        text(label).size(32).color(Color::WHITE),
+        text(label).size(SLIDER_TEXT_SIZE).color(Color::WHITE),
         slider(min..=max, value, move |v| on_change(v)).step(step),
-        text(format!("{:.2}", value)).size(32).color(Color::WHITE),
+        text(format!("{:.2}", value)).size(SLIDER_TEXT_SIZE).color(Color::WHITE),
     ]
     .spacing(4)
     .width(Length::Fill)

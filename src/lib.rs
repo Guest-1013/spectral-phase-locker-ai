@@ -3,6 +3,7 @@ mod params;
 mod plugin;
 mod canvas;
 mod gui;
+pub(crate) mod consts;
 
 use nice_plug::prelude::*;
 use plugin::SpectralPhaseLocker;

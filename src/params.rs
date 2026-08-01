@@ -65,7 +65,7 @@ impl Default for SpectralPhaseLockerParams {
             .with_smoother(SmoothingStyle::Linear(2.0)),
             phase_curve: RwLock::new(default_phase_curve()),
             mix_curve: RwLock::new(default_mix_curve()),
-            window_state: WindowState::from_size(LogicalSize::new(700.0, 850.0)),
+            window_state: WindowState::from_size(LogicalSize::new(700.0, 960.0)),
         }
     }
 }
