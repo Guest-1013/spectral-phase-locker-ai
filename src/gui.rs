@@ -41,6 +41,7 @@ pub(crate) struct SpectralPhaseLockerGui {
     phase_curve: Vec<CurvePoint>,
     mix_curve: Vec<CurvePoint>,
     param_values: ParamValues,
+    curve_version_counter: i32,
 }
 
 impl SpectralPhaseLockerGui {
@@ -60,6 +61,7 @@ impl SpectralPhaseLockerGui {
                 phase_mix: 1.0,
                 original_phase_mix: 0.0,
             },
+            curve_version_counter: 0,
         }
     }
 
@@ -124,6 +126,13 @@ impl SpectralPhaseLockerGui {
                 if let Ok(mut curve) = self.params.phase_curve.write() {
                     *curve = points;
                 }
+
+                // Bump curve version to notify the host that persistent state changed
+                self.curve_version_counter = self.curve_version_counter.wrapping_add(1);
+                let setter = self.nice_ctx.param_setter();
+                setter.begin_set_parameter(&self.params.curve_version);
+                setter.set_parameter_normalized(&self.params.curve_version, self.curve_version_counter as f32 / i32::MAX as f32);
+                setter.end_set_parameter(&self.params.curve_version);
                 Task::none()
             }
             Message::MixCurveChanged(points) => {
@@ -131,6 +140,13 @@ impl SpectralPhaseLockerGui {
                 if let Ok(mut curve) = self.params.mix_curve.write() {
                     *curve = points;
                 }
+
+                // Bump curve version to notify the host that persistent state changed
+                self.curve_version_counter = self.curve_version_counter.wrapping_add(1);
+                let setter = self.nice_ctx.param_setter();
+                setter.begin_set_parameter(&self.params.curve_version);
+                setter.set_parameter_normalized(&self.params.curve_version, self.curve_version_counter as f32 / i32::MAX as f32);
+                setter.end_set_parameter(&self.params.curve_version);
                 Task::none()
             }
         }
@@ -206,8 +222,8 @@ impl SpectralPhaseLockerGui {
 
 const USAGE_TEXT: &[&str] = &[
     "spectral phase locker \u{2014} FFT-based spectral phase manipulation.",
-    "phase lock function: target phase per bin (y: 0 \u{2192} \u{2212}\u{03C0}, 0.5 \u{2192} 0, 1 \u{2192} +\u{03C0} rad).",
-    "original phase mix function: per-bin weight of original phase (0\u{2013}1).",
+    "phase lock function: target phase per bin (-\u{03C0} \u{2013} \u{03C0}).",
+    "original phase mix function: per-bin weight of original phase (0 \u{2013} 1).",
     "phase mix / original phase mix sliders: global blend weights.",
 ];
 

@@ -168,11 +168,8 @@ impl Plugin for SpectralPhaseLocker {
         }
 
         // Read curves for this block
-        let mut phase_curve = self.params.phase_curve.read().unwrap_or_else(|e| e.into_inner()).clone();
-        phase_curve
-            .sort_by(|a, b| a.x.partial_cmp(&b.x).unwrap_or(std::cmp::Ordering::Equal));
-        let mut mix_curve = self.params.mix_curve.read().unwrap_or_else(|e| e.into_inner()).clone();
-        mix_curve.sort_by(|a, b| a.x.partial_cmp(&b.x).unwrap_or(std::cmp::Ordering::Equal));
+        let phase_curve_guard = self.params.phase_curve.read().unwrap_or_else(|e| e.into_inner());
+        let mix_curve_guard = self.params.mix_curve.read().unwrap_or_else(|e| e.into_inner());
 
         // Read smoothed parameters
         let phase_mix = self.params.phase_mix.smoothed.next();
@@ -215,8 +212,8 @@ impl Plugin for SpectralPhaseLocker {
                 // Process each frequency bin (PD spectral phase locker formula)
                 crate::dsp::process_spectrum(
                     &mut self.spectrum,
-                    &phase_curve,
-                    &mix_curve,
+                    &*phase_curve_guard,
+                    &*mix_curve_guard,
                     phase_mix,
                     original_phase_mix,
                     sampling_factor_log2,
@@ -241,7 +238,9 @@ impl Plugin for SpectralPhaseLocker {
             },
         );
 
-        self.notifier.notify();
+        if self.params.window_state.is_open() {
+            self.notifier.notify();
+        }
         ProcessStatus::Normal
     }
 
