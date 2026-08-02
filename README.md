@@ -47,4 +47,4 @@ Bundles land in `target/bundled/`. Requires Rust 1.81+.
 ## License
 
 - **Rust plugin code** (`src/`, `Cargo.toml`): [ISC](./LICENSE)
-- **Pure Data reference patch** (`plugdata/`): [GPL-3.0](./plugdata/LICENSE) — required by the [plugdata](https://github.com/plugdata-team/plugdata) ecosystem (GPL-3.0 / JUCE AGPL-3.0)
+- **Pure Data reference patch** (`plugdata/`): [GPL-3.0](./plugdata/LICENSE)
