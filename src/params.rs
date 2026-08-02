@@ -74,8 +74,7 @@ impl Default for SpectralPhaseLockerParams {
                 FloatRange::Linear { min: ORIGINAL_PHASE_MIX_MIN, max: ORIGINAL_PHASE_MIX_MAX },
             )
             .with_smoother(SmoothingStyle::Linear(2.0)),
-            curve_version: IntParam::new("curve version", 0, IntRange::Linear { min: 0, max: i32::MAX })
-                .hide(),
+            curve_version: IntParam::new("curve version", 0, IntRange::Linear { min: 0, max: i32::MAX }),
             phase_curve: RwLock::new(default_phase_curve()),
             mix_curve: RwLock::new(default_mix_curve()),
             window_state: WindowState::from_size(LogicalSize::new(WINDOW_WIDTH, WINDOW_HEIGHT)),
